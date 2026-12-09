@@ -4,13 +4,14 @@ public class Deaf : MonoBehaviour
 {
     private Sight sightComp;
     private DeafMovement movementComp;
-    //private Hearing hearingComp;
+    private PlayerSound playSound;
     StateManager sm = new StateManager();
     int stateIndex = 0;
     bool hasBeenLost = false;
     State monitorState;
     State detectState;
     State lostState;
+
     void Start()
     {
         sm.ChangeState(new MonitorState(this));
@@ -20,7 +21,7 @@ public class Deaf : MonoBehaviour
 
         movementComp = GetComponent<DeafMovement>();
         sightComp = GetComponent<Sight>();
-
+        playSound = FindFirstObjectByType<PlayerSound>();
     }
 
     // Update is called once per frame
@@ -29,7 +30,7 @@ public class Deaf : MonoBehaviour
         // Update the state manager
         sm.Update();
 
-        if (movementComp != null && sightComp != null )
+        if (movementComp != null && sightComp != null && playSound != null )
         {
             if (Input.GetKeyDown(KeyCode.W) || stateIndex == 2 && hasBeenLost)
             {
@@ -47,12 +48,12 @@ public class Deaf : MonoBehaviour
                 stateIndex = 1;
                 movementComp.StopRotation();
                 Debug.Log("Entering Detect State");
-                //Invoke("PlaySound", 1f);
+                Invoke("PlaySound", 1f);
 
             }
             if ((Input.GetKeyDown(KeyCode.R) || !sightComp.CanSeePlayer()) && stateIndex == 1 && !hasBeenLost)
             {
-                //CancelInvoke("PlaySound");
+                CancelInvoke("PlaySound");
                 sm.ChangeState(lostState);
                 stateIndex = 2;
                 Invoke("HasBeenLost", 3f);
@@ -66,8 +67,21 @@ public class Deaf : MonoBehaviour
         hasBeenLost = true;
     }
 
-    //public void PlaySound()
-    //{
-    //    hearingComp.HearSound(transform.position);
-    //}
+    private void PlaySound()
+    {
+        if (playSound != null)
+        {
+            playSound.PlaySound(transform.position, 6.4f); // Medium
+            Debug.Log("Playing Sound");
+        }
+            
+    }
+
+    private void OnDrawGizmos()
+    {
+        Gizmos.color = Color.green;
+
+        Gizmos.DrawWireSphere(transform.position, 6.4f);
+    }
+
 }

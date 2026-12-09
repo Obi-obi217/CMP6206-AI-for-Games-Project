@@ -2,24 +2,30 @@ using UnityEngine;
 
 public class PlayerSound : MonoBehaviour
 {
-    private Hearing hearingComp;
-    // Start is called once before the first execution of Update after the MonoBehaviour is created
-    void Start()
+    public void PlaySound(Vector3 soundPosition, float soundRange)
     {
-        
-    }
-
-    // Update is called once per frame
-    void Update()
-    {
-        if (Input.GetKeyDown(KeyCode.Space))
+        Hearing[] canHear = FindObjectsByType<Hearing>(FindObjectsSortMode.None);
+        foreach (Hearing entity in canHear )
         {
-            PlaySound();
+            entity.HearSound(soundPosition, soundRange);
         }
     }
 
-    public void PlaySound()
+    void Update()
     {
-        hearingComp.HearSound(transform.position);
+        //if (Input.GetKeyDown(KeyCode.V))
+        //{
+        //    PlaySound(0.2f); // Quiet
+        //}
+
+        //if (Input.GetKeyDown(KeyCode.B))
+        //{
+        //    PlaySound(0.4f); // Medium
+        //}
+
+        //if (Input.GetKeyDown(KeyCode.N))
+        //{
+        //    PlaySound(0.8f); // Loud
+        //}
     }
 }

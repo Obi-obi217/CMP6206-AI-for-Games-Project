@@ -46,4 +46,9 @@ public class Sight : MonoBehaviour
         Gizmos.DrawRay(transform.position, left * viewDistance);
         Gizmos.DrawRay(transform.position, right * viewDistance);
     }
+
+    public Vector3 GetPlayerPosition()
+    {
+        return player.position;
+    }
 }
