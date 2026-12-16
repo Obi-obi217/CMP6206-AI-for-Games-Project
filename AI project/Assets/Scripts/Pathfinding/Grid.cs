@@ -12,7 +12,7 @@ public class Grid : MonoBehaviour
     float nodeDiameter;
     int gridSizeX, gridSizeY;
 
-    private void Start()
+    private void Awake()
     {
         nodeDiameter = nodeRadius * 2;
         gridSizeX = Mathf.RoundToInt(gridWorldSize.x / nodeDiameter);
@@ -20,7 +20,7 @@ public class Grid : MonoBehaviour
         CreateGrid();
     }
 
-    void CreateGrid()
+    public void CreateGrid()
     {
         grid = new Node[gridSizeX, gridSizeY];
         Vector3 worldBottomLeft = transform.position - (Vector3.right * gridWorldSize.x / 2) - (Vector3.forward * gridWorldSize.y / 2);
@@ -28,7 +28,7 @@ public class Grid : MonoBehaviour
         {
             for (int y = 0; y < gridSizeY; y++)
             {
-                Vector3 worldPoint = worldBottomLeft + (Vector3.right * (x * nodeDiameter + nodeRadius)) + (Vector3.forward * (y * nodeDiameter + nodeRadius))  ;
+                Vector3 worldPoint = worldBottomLeft + (Vector3.right * (x * nodeDiameter + nodeRadius)) + (Vector3.forward * (y * nodeDiameter + nodeRadius));
                 bool walkable = !(Physics.CheckSphere(worldPoint, nodeRadius, unwalkableMask));
                 grid[x, y] = new Node(walkable, worldPoint, x, y);
             }
@@ -70,6 +70,31 @@ public class Grid : MonoBehaviour
     }
 
     public List<Node> path;
+
+    public bool TryGetRandomWalkablePoint(Vector3 origin, float maxRadius, out Vector3 worldPoint)
+    {
+        worldPoint = origin;
+        if (grid == null || gridSizeX <= 0 || gridSizeY <= 0)
+            return false;
+
+        for (int i = 0; i < 30; i++)
+        {
+            int x = Random.Range(0, gridSizeX);
+            int y = Random.Range(0, gridSizeY);
+            Node candidate = grid[x, y];
+
+            if (candidate != null && candidate.walkable)
+            {
+                if (maxRadius <= 0f || Vector3.Distance(origin, candidate.worldPos) <= maxRadius)
+                {
+                    worldPoint = candidate.worldPos;
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
 
     private void OnDrawGizmos()
     {

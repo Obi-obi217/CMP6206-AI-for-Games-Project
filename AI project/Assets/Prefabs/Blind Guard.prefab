@@ -1,6 +1,6 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
---- !u!1 &5960285577797783163
+--- !u!1 &5383830353692536123
 GameObject:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
@@ -8,12 +8,13 @@ GameObject:
   m_PrefabAsset: {fileID: 0}
   serializedVersion: 6
   m_Component:
-  - component: {fileID: 3378286122770579194}
-  - component: {fileID: 180722323248020803}
-  - component: {fileID: 7410844332541923688}
-  - component: {fileID: 7250759905650438658}
-  - component: {fileID: 7878992540790962859}
-  - component: {fileID: 519089070049603140}
+  - component: {fileID: 3954741416736153018}
+  - component: {fileID: 1910099049888095747}
+  - component: {fileID: 9140229914256650792}
+  - component: {fileID: 8980136692345868610}
+  - component: {fileID: 8455447764963580395}
+  - component: {fileID: 2248468068660563204}
+  - component: {fileID: 6110840882906332993}
   m_Layer: 0
   m_Name: Blind Guard
   m_TagString: Untagged
@@ -21,36 +22,36 @@ GameObject:
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
   m_IsActive: 1
---- !u!4 &3378286122770579194
+--- !u!4 &3954741416736153018
 Transform:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5960285577797783163}
+  m_GameObject: {fileID: 5383830353692536123}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 5.01, y: 1.06, z: 5.51}
+  m_LocalPosition: {x: 19.96, y: 1.93, z: -16.4}
   m_LocalScale: {x: 2, y: 2, z: 2}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
---- !u!33 &180722323248020803
+--- !u!33 &1910099049888095747
 MeshFilter:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5960285577797783163}
+  m_GameObject: {fileID: 5383830353692536123}
   m_Mesh: {fileID: 10208, guid: 0000000000000000e000000000000000, type: 0}
---- !u!23 &7410844332541923688
+--- !u!23 &9140229914256650792
 MeshRenderer:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5960285577797783163}
+  m_GameObject: {fileID: 5383830353692536123}
   m_Enabled: 1
   m_CastShadows: 1
   m_ReceiveShadows: 1
@@ -93,13 +94,13 @@ MeshRenderer:
   m_SortingOrder: 0
   m_MaskInteraction: 0
   m_AdditionalVertexStreams: {fileID: 0}
---- !u!136 &7250759905650438658
+--- !u!136 &8980136692345868610
 CapsuleCollider:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5960285577797783163}
+  m_GameObject: {fileID: 5383830353692536123}
   m_Material: {fileID: 0}
   m_IncludeLayers:
     serializedVersion: 2
@@ -116,29 +117,54 @@ CapsuleCollider:
   m_Height: 2
   m_Direction: 1
   m_Center: {x: 0, y: 0, z: 0}
---- !u!114 &7878992540790962859
+--- !u!114 &8455447764963580395
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5960285577797783163}
+  m_GameObject: {fileID: 5383830353692536123}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 001d58c0afdc1f7428cf9e8938b4ef3b, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Blind
+  pathfinding: {fileID: 0}
+  grid: {fileID: 0}
+  roamRadius: 12
+  roamSpeed: 3
+  investigateSpeed: 6
+  returnSpeed: 4
+  arriveThreshold: 1.5
+  searchWaitTime: 2
   heardSound: 0
---- !u!114 &519089070049603140
+--- !u!114 &2248468068660563204
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5960285577797783163}
+  m_GameObject: {fileID: 5383830353692536123}
   m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: dfa2cf46bd799214bb17c837b7cd5854, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Hearing
   lastHeardPosition: {x: 0, y: 0, z: 0}
+--- !u!114 &6110840882906332993
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5383830353692536123}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f618415556f354f49ae7f367faaaa2f2, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::PlayerPathfinding
+  pathfinding: {fileID: 0}
+  target: {fileID: 0}
+  moveSpeed: 5
+  waypointReachDistance: 0.15
+  repathInterval: 0.25

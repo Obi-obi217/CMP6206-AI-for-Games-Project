@@ -3,11 +3,9 @@ using UnityEngine;
 public class Hearing : MonoBehaviour
 {
     private float hearingRange = 4f;
-    //public float hearingSensitivity = 1f;
     private Blind blindComp;
 
     public Vector3 lastHeardPosition;
-    //public bool heardSound = false;
 
     void Start()
     {

@@ -17,10 +17,21 @@ public class Pathfinding : MonoBehaviour
     }
 
 
-    void FindPath(Vector3 startPos, Vector3 targetPos)
+    public void FindPath(Vector3 startPos, Vector3 targetPos)
     {
+        if (grid == null)
+        {
+            grid = GetComponent<Grid>();
+        }
+
+        if (grid == null)
+            return;
+
         Node startNode = grid.NodeFromWorldPoint(startPos);
         Node targetNode = grid.NodeFromWorldPoint(targetPos);
+
+        if (startNode == null || targetNode == null)
+            return;
 
         List<Node> openSet = new List<Node>();
         HashSet<Node> closedSet = new HashSet<Node>();

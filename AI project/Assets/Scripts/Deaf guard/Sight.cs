@@ -1,4 +1,3 @@
-using System.Runtime.CompilerServices;
 using UnityEngine;
 
 public class Sight : MonoBehaviour
@@ -6,49 +5,73 @@ public class Sight : MonoBehaviour
     public Transform player;
     public float viewDistance = 10f;
     public float viewAngle = 90f;
+    public Light spotLight; // Optional: assign guard's spotlight
 
-    Vector3 eyes;
+    private PlayerGoapAgent playerAgent;
+    private int guardId;
 
     void Start()
     {
-        eyes = transform.position + Vector3.up * 1.5f;
+        guardId = GetInstanceID();
+        if (player != null)
+            playerAgent = player.GetComponent<PlayerGoapAgent>();
+    }
+
+    void Update()
+    {
+        bool spotted = CanSeePlayer();
+
+        if (spotLight != null)
+            spotLight.enabled = spotted;
+
+        if (playerAgent != null)
+            playerAgent.SetLitByDeafGuard(guardId, spotted);
     }
 
     public bool CanSeePlayer()
     {
+        if (player == null) return false;
+
+        Vector3 eyes = transform.position + Vector3.up * 1.5f;
         Vector3 direction = player.position - eyes;
 
         if (direction.magnitude > viewDistance)
             return false;
 
-        if (Vector3.Angle(transform.forward, direction) > viewAngle / 2)
+        if (Vector3.Angle(transform.forward, direction) > viewAngle / 2f)
             return false;
 
         if (Physics.Raycast(eyes, direction.normalized, out RaycastHit hit, direction.magnitude))
         {
-            if (hit.transform == player)
+            if (hit.transform == player || hit.transform.IsChildOf(player))
                 return true;
         }
 
         return false;
     }
 
-    void OnDrawGizmos()
+    private void OnDrawGizmos()
     {
-        Gizmos.color = Color.yellow;
+        Vector3 eyes = transform.position + Vector3.up * 1.5f;
 
-        Vector3 left = Quaternion.Euler(0, -viewAngle / 2, 0)
-                       * transform.forward;
+        // Eye point
+        Gizmos.color = Color.cyan;
+        Gizmos.DrawWireSphere(eyes, 0.15f);
 
-        Vector3 right = Quaternion.Euler(0, viewAngle / 2, 0)
-                        * transform.forward;
+        // Left and right view cone edges
+        Vector3 leftBoundary = Quaternion.Euler(0f, -viewAngle * 0.5f, 0f) * transform.forward;
+        Vector3 rightBoundary = Quaternion.Euler(0f, viewAngle * 0.5f, 0f) * transform.forward;
 
-        Gizmos.DrawRay(transform.position, left * viewDistance);
-        Gizmos.DrawRay(transform.position, right * viewDistance);
-    }
+        Gizmos.color = Color.white;
+        Gizmos.DrawRay(eyes, leftBoundary * viewDistance);
+        Gizmos.DrawRay(eyes, rightBoundary * viewDistance);
 
-    public Vector3 GetPlayerPosition()
-    {
-        return player.position;
+        // Line of sight check to player
+        if (player != null)
+        {
+            bool spotted = Application.isPlaying && CanSeePlayer();
+            Gizmos.color = spotted ? Color.green : Color.yellow;
+            Gizmos.DrawLine(eyes, player.position);
+        }
     }
 }
