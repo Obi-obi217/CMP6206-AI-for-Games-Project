@@ -2,61 +2,51 @@ using UnityEngine;
 
 public class VisionSensor : MonoBehaviour
 {
-    public Transform targetToCheck; // Optional: assign blindGuard here for Scene view preview
-    public float viewDistance = 12f;
+    public LayerMask blindGuardMask;
+    public LayerMask obstacleMask;
+    public float viewDistance = 7f;
     public float viewAngle = 90f;
     public float eyeHeight = 1.5f;
-    public LayerMask obstacleMask = ~0; // Optional: filter walls/obstacles if needed
 
-    public bool CanSee(Transform target)
+    public bool CanSeeBlindGuard()
     {
-        if (target == null) return false;
-
         Vector3 eyes = transform.position + Vector3.up * eyeHeight;
-        Vector3 targetPoint = target.position + Vector3.up * 1.0f;
-        Vector3 direction = targetPoint - eyes;
-        float distance = direction.magnitude;
+        Collider[] hits = Physics.OverlapSphere(eyes, viewDistance, blindGuardMask);
 
-        if (distance > viewDistance)
-            return false;
-
-        if (Vector3.Angle(transform.forward, direction) > viewAngle * 0.5f)
-            return false;
-
-        if (Physics.Raycast(eyes, direction.normalized, out RaycastHit hit, distance, obstacleMask, QueryTriggerInteraction.Ignore))
+        for (int i = 0; i < hits.Length; i++)
         {
-            if (hit.transform == target || hit.transform.IsChildOf(target))
-                return true;
+            Transform target = hits[i].transform;
+            if (target == transform || target.IsChildOf(transform))
+                continue;
 
-            // Blocked by a wall or obstacle
-            return false;
+            Vector3 direction = target.position - eyes;
+            if (direction.magnitude > viewDistance)
+                continue;
+
+            if (Vector3.Angle(transform.forward, direction) > viewAngle / 2f)
+                continue;
+
+            if (Physics.Linecast(eyes, target.position + Vector3.up * 1.0f, obstacleMask, QueryTriggerInteraction.Ignore))
+                continue;
+
+            return true;
         }
 
-        return true;
+        return false;
     }
 
     private void OnDrawGizmos()
     {
         Vector3 eyes = transform.position + Vector3.up * eyeHeight;
 
-        // Player eye origin
-        Gizmos.color = Color.magenta;
+        Gizmos.color = Color.cyan;
         Gizmos.DrawWireSphere(eyes, 0.15f);
 
-        // Left and right field-of-view edges
         Vector3 leftBoundary = Quaternion.Euler(0f, -viewAngle * 0.5f, 0f) * transform.forward;
         Vector3 rightBoundary = Quaternion.Euler(0f, viewAngle * 0.5f, 0f) * transform.forward;
 
         Gizmos.color = Color.white;
         Gizmos.DrawRay(eyes, leftBoundary * viewDistance);
         Gizmos.DrawRay(eyes, rightBoundary * viewDistance);
-
-        // Preview line to assigned target (e.g., blindGuard)
-        if (targetToCheck != null)
-        {
-            bool canSee = Application.isPlaying && CanSee(targetToCheck);
-            Gizmos.color = canSee ? Color.green : Color.yellow;
-            Gizmos.DrawLine(eyes, targetToCheck.position + Vector3.up * 1.0f);
-        }
     }
 }

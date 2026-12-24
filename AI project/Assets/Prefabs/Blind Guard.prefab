@@ -14,8 +14,7 @@ GameObject:
   - component: {fileID: 8980136692345868610}
   - component: {fileID: 8455447764963580395}
   - component: {fileID: 2248468068660563204}
-  - component: {fileID: 6110840882906332993}
-  m_Layer: 0
+  m_Layer: 10
   m_Name: Blind Guard
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -31,7 +30,7 @@ Transform:
   m_GameObject: {fileID: 5383830353692536123}
   serializedVersion: 2
   m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
-  m_LocalPosition: {x: 19.96, y: 1.93, z: -16.4}
+  m_LocalPosition: {x: -19.1, y: 1.93, z: 17.7}
   m_LocalScale: {x: 2, y: 2, z: 2}
   m_ConstrainProportionsScale: 0
   m_Children: []
@@ -133,10 +132,15 @@ MonoBehaviour:
   grid: {fileID: 0}
   roamRadius: 12
   roamSpeed: 3
-  investigateSpeed: 6
-  returnSpeed: 4
   arriveThreshold: 1.5
+  alertPauseTime: 0.75
+  investigateSpeed: 7
+  searchRadius: 4
+  searchSpeed: 3.5
+  searchChecks: 2
+  returnSpeed: 4
   searchWaitTime: 2
+  catchRadius: 1.1
   heardSound: 0
 --- !u!114 &2248468068660563204
 MonoBehaviour:
@@ -150,21 +154,5 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: dfa2cf46bd799214bb17c837b7cd5854, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::Hearing
+  hearingRange: 5
   lastHeardPosition: {x: 0, y: 0, z: 0}
---- !u!114 &6110840882906332993
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 5383830353692536123}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: f618415556f354f49ae7f367faaaa2f2, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::PlayerPathfinding
-  pathfinding: {fileID: 0}
-  target: {fileID: 0}
-  moveSpeed: 5
-  waypointReachDistance: 0.15
-  repathInterval: 0.25

@@ -2,7 +2,7 @@ using UnityEngine;
 
 public class Hearing : MonoBehaviour
 {
-    private float hearingRange = 4f;
+    public float hearingRange = 7f;
     private Blind blindComp;
 
     public Vector3 lastHeardPosition;
@@ -12,15 +12,20 @@ public class Hearing : MonoBehaviour
         blindComp = GetComponent<Blind>();
         Debug.Log(blindComp);
     }
+
     public void HearSound(Vector3 soundPosition, float soundRange)
     {
-
         float distance = Vector3.Distance(transform.position, soundPosition);
 
         if ((soundRange + hearingRange) >= distance)
         {
             lastHeardPosition = soundPosition;
-            blindComp.heardSound = true;
+
+            if (blindComp != null)
+            {
+                blindComp.OnSoundHeard(soundPosition);
+            }
+
             Debug.Log($"{gameObject.name} heard a sound at {soundPosition}");
         }
         else
@@ -32,7 +37,6 @@ public class Hearing : MonoBehaviour
     private void OnDrawGizmos()
     {
         Gizmos.color = Color.green;
-
         Gizmos.DrawWireSphere(transform.position, hearingRange);
     }
 }

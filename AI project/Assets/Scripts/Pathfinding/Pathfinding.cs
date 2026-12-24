@@ -17,7 +17,7 @@ public class Pathfinding : MonoBehaviour
     }
 
 
-    public void FindPath(Vector3 startPos, Vector3 targetPos)
+    public List<Node> FindPath(Vector3 startPos, Vector3 targetPos)
     {
         if (grid == null)
         {
@@ -25,13 +25,13 @@ public class Pathfinding : MonoBehaviour
         }
 
         if (grid == null)
-            return;
+            return null;
 
         Node startNode = grid.NodeFromWorldPoint(startPos);
         Node targetNode = grid.NodeFromWorldPoint(targetPos);
 
         if (startNode == null || targetNode == null)
-            return;
+            return null;
 
         List<Node> openSet = new List<Node>();
         HashSet<Node> closedSet = new HashSet<Node>();
@@ -53,8 +53,7 @@ public class Pathfinding : MonoBehaviour
 
             if (currentNode == targetNode)
             {
-                RetracePath(startNode, targetNode);
-                return;
+                return RetracePath(startNode, targetNode);
             }
 
             foreach (Node neighbor in grid.GetNeighbours(currentNode))
@@ -76,9 +75,10 @@ public class Pathfinding : MonoBehaviour
             }
         }
 
+        return null;
     }
 
-    void RetracePath(Node startNode, Node endNode)
+    List<Node> RetracePath(Node startNode, Node endNode)
     {
         List<Node> path = new List<Node>();
         Node currentNode = endNode;
@@ -89,6 +89,7 @@ public class Pathfinding : MonoBehaviour
         }
         path.Reverse();
         grid.path = path;
+        return path;
     }
 
     int GetDistance(Node nodeA, Node nodeB)

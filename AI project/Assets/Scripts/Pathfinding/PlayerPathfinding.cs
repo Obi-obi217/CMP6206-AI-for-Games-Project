@@ -1,122 +1,186 @@
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
 public class PlayerPathfinding : MonoBehaviour
 {
     public Pathfinding pathfinding;
-    public Transform target;
+    public Grid grid;
+    public Transform exitTarget;
+    public Transform retreatTarget;
+
+    [Header("Retreat Search")]
+    public float retreatSearchRadius = 10f;
+    public int candidateSamples = 24;
 
     public float moveSpeed = 5f;
-    public float waypointReachDistance = 0.15f;
-    public float repathInterval = 0.25f;
+    public float reachDistance = 0.15f;
+    public bool canMove = true;
 
-    private Grid grid;
-    private List<Node> currentPath;
-    private int targetIndex;
-    private Vector3 lastTargetPos;
-    private float repathTimer;
+    List<Node> path;
+    Transform activeTarget;
+    int index;
+    bool isRetreating;
 
-    private void Awake()
+    void Awake()
     {
-        EnsureReferences();
+        if (pathfinding == null)
+            pathfinding = FindFirstObjectByType<Pathfinding>();
+        if (grid == null)
+            grid = FindFirstObjectByType<Grid>();
     }
 
-    private void Start()
+    void Start()
     {
-        EnsureReferences();
+        if (exitTarget != null)
+            GoToTarget(exitTarget);
+    }
 
-        if (target != null)
+    void Update()
+    {
+        if (!canMove || pathfinding == null || activeTarget == null)
+            return;
+
+        if (path == null || index >= path.Count)
+            return;
+
+        Vector3 goal = path[index].worldPos;
+        goal.y = transform.position.y;
+
+        transform.position = Vector3.MoveTowards(transform.position, goal, moveSpeed * Time.deltaTime);
+
+        if (Vector3.Distance(transform.position, goal) <= reachDistance)
+            index++;
+    }
+
+    public void SetCanMove(bool allowed)
+    {
+        canMove = allowed;
+        if (!canMove)
+            moveSpeed = 0f;
+    }
+
+    public void StopMovement()
+    {
+        canMove = false;
+        moveSpeed = 0f;
+        path = null;
+        index = 0;
+    }
+
+    public void Retreat(Transform safeSpot = null)
+    {
+        isRetreating = true;
+
+        if (safeSpot != null)
         {
-            RequestPath(target.position);
+            GoToTarget(safeSpot);
+            return;
         }
+
+        if (TryFindSafestGridSpot(out Vector3 bestSpot))
+        {
+            GoToPosition(bestSpot);
+            return;
+        }
+
+        if (retreatTarget != null)
+            GoToTarget(retreatTarget);
     }
 
-    private void Update()
+    public void ResumeExit()
     {
-        EnsureReferences();
+        if (!isRetreating && activeTarget == exitTarget && path != null && index < path.Count)
+            return;
+
+        isRetreating = false;
+        if (exitTarget != null)
+            GoToTarget(exitTarget);
+    }
+
+    public void GoToTarget(Transform newTarget)
+    {
+        activeTarget = newTarget;
+        if (newTarget == null)
+        {
+            path = null;
+            index = 0;
+            return;
+        }
+
+        GoToPosition(newTarget.position);
+    }
+
+    public void GoToPosition(Vector3 worldPos)
+    {
         if (pathfinding == null)
             return;
 
-        if (target != null)
-        {
-            repathTimer += Time.deltaTime;
-            bool hasPath = currentPath != null && targetIndex < currentPath.Count;
-            bool targetMoved = Vector3.Distance(lastTargetPos, target.position) > 0.25f;
+        index = 0;
+        path = pathfinding.FindPath(transform.position, worldPos);
+        Debug.Log($"Path node count: {(path != null ? path.Count : 0)}");
+    }
 
-            if (repathTimer >= repathInterval && (targetMoved || !hasPath))
+    private bool TryFindSafestGridSpot(out Vector3 bestSpot)
+    {
+        bestSpot = transform.position;
+        if (grid == null || pathfinding == null)
+            return false;
+
+        List<Vector3> guardPositions = GetGuardPositions();
+        float currentMinGuardSq = GetMinGuardDistanceSq(transform.position, guardPositions);
+        float bestScore = float.NegativeInfinity;
+        bool found = false;
+
+        for (int i = 0; i < candidateSamples; i++)
+        {
+            if (!grid.TryGetRandomWalkablePoint(transform.position, retreatSearchRadius, out Vector3 candidate))
+                continue;
+
+            List<Node> testPath = pathfinding.FindPath(transform.position, candidate);
+            if (testPath == null || testPath.Count == 0)
+                continue;
+
+            float minGuardDistSq = GetMinGuardDistanceSq(candidate, guardPositions);
+            float score = minGuardDistSq + (minGuardDistSq - currentMinGuardSq) * 0.25f;
+
+            if (score > bestScore)
             {
-                repathTimer = 0f;
-                RequestPath(target.position);
+                bestScore = score;
+                bestSpot = candidate;
+                found = true;
             }
         }
 
-        FollowPath();
+        return found;
     }
 
-    private void EnsureReferences()
+    private List<Vector3> GetGuardPositions()
     {
-        if (pathfinding == null)
-        {
-            pathfinding = GetComponent<Pathfinding>() ?? FindFirstObjectByType<Pathfinding>();
-        }
+        List<Vector3> positions = new List<Vector3>();
 
-        if (grid == null && pathfinding != null)
-        {
-            grid = pathfinding.GetComponent<Grid>() ?? FindFirstObjectByType<Grid>();
-        }
+        Blind[] blindGuards = FindObjectsByType<Blind>(FindObjectsSortMode.None);
+        for (int i = 0; i < blindGuards.Length; i++)
+            positions.Add(blindGuards[i].transform.position);
+
+        Deaf[] deafGuards = FindObjectsByType<Deaf>(FindObjectsSortMode.None);
+        for (int i = 0; i < deafGuards.Length; i++)
+            positions.Add(deafGuards[i].transform.position);
+
+        return positions;
     }
 
-    public void RequestPath(Vector3 destination)
+    private float GetMinGuardDistanceSq(Vector3 point, List<Vector3> guardPositions)
     {
-        EnsureReferences();
-        if (pathfinding == null)
-            return;
+        if (guardPositions.Count == 0)
+            return 0f;
 
-        lastTargetPos = destination;
-        pathfinding.FindPath(transform.position, destination);
-
-        if (grid != null && grid.path != null && grid.path.Count > 0)
+        float minSq = float.PositiveInfinity;
+        for (int i = 0; i < guardPositions.Count; i++)
         {
-            currentPath = new List<Node>(grid.path);
-            targetIndex = 0;
+            float dSq = (point - guardPositions[i]).sqrMagnitude;
+            if (dSq < minSq)
+                minSq = dSq;
         }
-        else
-        {
-            currentPath = null;
-            targetIndex = 0;
-        }
-    }
-
-    public void ClearPath()
-    {
-        currentPath = null;
-        targetIndex = 0;
-        repathTimer = 0f;
-    }
-
-    private void FollowPath()
-    {
-        if (moveSpeed <= 0f || currentPath == null || targetIndex >= currentPath.Count)
-            return;
-
-        Vector3 waypointPos = currentPath[targetIndex].worldPos;
-        waypointPos.y = transform.position.y;
-
-        transform.position = Vector3.MoveTowards(
-            transform.position,
-            waypointPos,
-            moveSpeed * Time.deltaTime
-        );
-
-        if (Vector3.Distance(transform.position, waypointPos) <= waypointReachDistance)
-        {
-            targetIndex++;
-            if (targetIndex >= currentPath.Count)
-            {
-                currentPath = null;
-                targetIndex = 0;
-            }
-        }
+        return minSq;
     }
 }

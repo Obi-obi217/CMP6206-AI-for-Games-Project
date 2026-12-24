@@ -1,60 +1,62 @@
 using System.Collections.Generic;
-using Unity.VectorGraphics;
 using UnityEngine;
 
 public class PlayerGoapAgent : MonoBehaviour
 {
     public Transform target;
     public PlayerPathfinding mover;
-    public PlayerSound playerSound; // Assign your PlayerSound component here
+    public PlayerSound playerSound;
 
-    [Header("Sight & Light")]
+    [Header("Sight & Guards")]
     public VisionSensor vision;
-    public Transform blindGuard;
+    public Deaf[] deafGuards;
+
+    [Header("Retreat")]
+    public float retreatDuration = 5f;
+    private float retreatTimer;
+    private bool isRetreating;
 
     [Header("Footstep Sound Settings")]
     public float stepInterval = 0.5f;
     private float stepTimer;
     private float currentNoiseRange;
-    private Vector3 lastRequestedTargetPos;
-    private bool hasRequestedInitialPath;
 
-    public float turnSpeed = 10f;
-    private Vector3 previousPosition;
-
-    private HashSet<int> guardsLightingPlayer = new HashSet<int>();
-    public bool litByDeafGuard => guardsLightingPlayer.Count > 0;
+    public bool litByDeafGuard => AnyDeafGuardSeesPlayer();
 
     private GoapPlanner planner = new GoapPlanner();
     private List<GoapAction> actions = new List<GoapAction>();
     private Dictionary<string, bool> worldState = new Dictionary<string, bool>();
     private Dictionary<string, bool> goal = new Dictionary<string, bool> { { "escaped", true } };
-
-    private void Start()
-    {
-        previousPosition = transform.position;
-    }
-
+    public bool isCaught { get; private set; }
 
     private void Awake()
     {
-        // Note: Hearing.cs uses hearingRange = 4f and checks: (soundRange + hearingRange) >= distance
-        // Crouch (0.2f) -> heard within 4.2m
+        if (mover == null)
+            mover = GetComponent<PlayerPathfinding>();
+
+        if (playerSound == null)
+            playerSound = FindFirstObjectByType<PlayerSound>();
+
+        if (vision == null)
+            vision = GetComponent<VisionSensor>();
+
+        if (deafGuards == null || deafGuards.Length == 0)
+            deafGuards = FindObjectsByType<Deaf>(FindObjectsSortMode.None);
+
         actions.Add(
-            new GoapAction("CrouchToExit", cost: 2f, moveSpeed: 2f, noiseRange: 0.2f)
+            new GoapAction("RetreatFromBlindGuard", cost: 1f, moveSpeed: 3f, noiseRange: 0.5f)
                 .WithPrecondition("seesBlindGuard", true)
+                .WithPrecondition("retreating", false)
                 .WithEffect("escaped", true)
         );
 
-        // Run (5f) -> heard within 9.0m
         actions.Add(
-            new GoapAction("RunToExit", cost: 1f, moveSpeed: 7f, noiseRange: 5f)
+            new GoapAction("RunToExit", cost: 1.5f, moveSpeed: 7f, noiseRange: 5f)
                 .WithPrecondition("litByDeafGuard", true)
                 .WithPrecondition("seesBlindGuard", false)
                 .WithEffect("escaped", true)
         );
 
-        // Walk (1.5f) -> heard within 5.5m
         actions.Add(
             new GoapAction("WalkToExit", cost: 3f, moveSpeed: 4f, noiseRange: 1.5f)
                 .WithPrecondition("seesBlindGuard", false)
@@ -66,40 +68,93 @@ public class PlayerGoapAgent : MonoBehaviour
     {
         if (target == null || mover == null) return;
 
-        worldState["seesBlindGuard"] = vision != null && vision.CanSee(blindGuard);
+        bool seesBlind = CanSeeAnyBlindGuard();
+        bool escaped = Vector3.Distance(transform.position, target.position) <= mover.reachDistance;
+
+        if (isRetreating)
+        {
+            retreatTimer -= Time.deltaTime;
+            if (retreatTimer <= 0f)
+            {
+                isRetreating = false;
+                mover.ResumeExit();
+            }
+        }
+        else if (seesBlind)
+        {
+            isRetreating = true;
+            retreatTimer = retreatDuration;
+            mover.Retreat();
+        }
+
+        worldState["seesBlindGuard"] = seesBlind;
         worldState["litByDeafGuard"] = litByDeafGuard;
-        worldState["escaped"] = Vector3.Distance(transform.position, target.position) < 0.6f;
+        worldState["retreating"] = isRetreating;
+        worldState["escaped"] = escaped;
+
+        if (!escaped)
+        {
+            mover.SetCanMove(true);
+            if (!isRetreating)
+                UpdatePathToTarget();
+
+            ApplyChosenAction();
+            EmitFootstepSound();
+        }
+        else
+        {
+            currentNoiseRange = 0f;
+            mover.StopMovement();
+        }
+    }
+
+    private bool CanSeeAnyBlindGuard()
+    {
+        return vision != null && vision.CanSeeBlindGuard();
+    }
+
+    private bool AnyDeafGuardSeesPlayer()
+    {
+        if (deafGuards == null) return false;
+
+        for (int i = 0; i < deafGuards.Length; i++)
+        {
+            if (deafGuards[i] != null && deafGuards[i].CanSeePlayer)
+                return true;
+        }
+
+        return false;
+    }
+
+    private void UpdatePathToTarget()
+    {
+        if (mover.exitTarget != target)
+        {
+            mover.exitTarget = target;
+            mover.GoToTarget(target);
+        }
+    }
+
+    private void ApplyChosenAction()
+    {
+        if (isRetreating)
+        {
+            mover.moveSpeed = 3f;
+            currentNoiseRange = 0.5f;
+            return;
+        }
 
         Queue<GoapAction> plan = planner.Plan(worldState, actions, goal);
         if (plan != null && plan.Count > 0)
         {
-            GoapAction currentAction = plan.Peek();
-            SetMovement(currentAction.moveSpeed, currentAction.noiseRange);
-            mover.RequestPath(target.position);
+            GoapAction chosen = plan.Peek();
+            mover.moveSpeed = chosen.moveSpeed;
+            currentNoiseRange = chosen.noiseRange;
         }
-        if (!hasRequestedInitialPath || Vector3.Distance(lastRequestedTargetPos, target.position) > 0.25f)
+        else
         {
-            mover.target = target;
-            mover.RequestPath(target.position);
-            lastRequestedTargetPos = target.position;
-            hasRequestedInitialPath = true;
-        }
-
-        FaceMovementDirection();
-        previousPosition = transform.position;
-
-        EmitFootstepSound();
-    }
-
-    private void FaceMovementDirection()
-    {
-        Vector3 moveDelta = transform.position - previousPosition;
-        moveDelta.y = 0f; // Keep rotation horizontal so the player doesn't tilt up/down
-
-        if (moveDelta.sqrMagnitude > 0.0001f)
-        {
-            Quaternion targetRotation = Quaternion.LookRotation(moveDelta.normalized, Vector3.up);
-            transform.rotation = Quaternion.Slerp(transform.rotation, targetRotation, turnSpeed * Time.deltaTime);
+            mover.moveSpeed = 4f;
+            currentNoiseRange = 1.5f;
         }
     }
 
@@ -107,26 +162,33 @@ public class PlayerGoapAgent : MonoBehaviour
     {
         if (playerSound == null) return;
 
-        // Only emit sound while not yet at the exit
-        if (worldState.TryGetValue("escaped", out bool escaped) && escaped) return;
-
         stepTimer -= Time.deltaTime;
-        if (stepTimer <= 0f)
+        if (stepTimer <= 0f && mover.moveSpeed != 0)
         {
             playerSound.PlaySound(transform.position, currentNoiseRange);
             stepTimer = stepInterval;
         }
     }
 
-    public void SetLitByDeafGuard(int guardId, bool lit)
+    public void FailRun(string reason = "Caught by blind guard")
     {
-        if (lit) guardsLightingPlayer.Add(guardId);
-        else guardsLightingPlayer.Remove(guardId);
+        if (isCaught) return;
+        isCaught = true;
+
+        currentNoiseRange = 0f;
+        mover.StopMovement();
+        enabled = false;
+        mover.enabled = false;
+
+        Debug.Log($"Run failed: {reason}");
     }
 
-    private void SetMovement(float speed, float noise)
+    private void OnDrawGizmos()
     {
-        mover.moveSpeed = speed;
-        currentNoiseRange = noise;
+        float radius = Application.isPlaying ? currentNoiseRange : 1.5f;
+        if (radius <= 0f) return;
+
+        Gizmos.color = Color.red;
+        Gizmos.DrawWireSphere(transform.position, radius);
     }
 }

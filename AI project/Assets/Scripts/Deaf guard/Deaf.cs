@@ -12,6 +12,8 @@ public class Deaf : MonoBehaviour
     State detectState;
     State lostState;
 
+    public bool CanSeePlayer => sightComp != null && sightComp.CanSeeTarget();
+
     void Start()
     {
         sm.ChangeState(new MonitorState(this));
@@ -30,33 +32,33 @@ public class Deaf : MonoBehaviour
         // Update the state manager
         sm.Update();
 
-        if (movementComp != null && sightComp != null && playSound != null )
+        if (movementComp != null && sightComp != null && playSound != null)
         {
             if (Input.GetKeyDown(KeyCode.W) || stateIndex == 2 && hasBeenLost)
             {
+                CancelInvoke(nameof(PlaySound));
                 sm.ChangeState(monitorState);
                 stateIndex = 0;
                 movementComp.StartRotation();
                 hasBeenLost = false;
                 Debug.Log("Entering Monitor State");
             }
-            if ((Input.GetKeyDown(KeyCode.E) || (sightComp.CanSeePlayer())) && (stateIndex == 0 || stateIndex == 2))
+            if ((Input.GetKeyDown(KeyCode.E) || (sightComp.CanSeeTarget())) && (stateIndex == 0 || stateIndex == 2))
             {
-
-                CancelInvoke("HasBeenLost");
+                CancelInvoke(nameof(HasBeenLost));
+                CancelInvoke(nameof(PlaySound));
                 sm.ChangeState(detectState);
                 stateIndex = 1;
                 movementComp.StopRotation();
                 Debug.Log("Entering Detect State");
-                Invoke("PlaySound", 1f);
-
+                InvokeRepeating(nameof(PlaySound), 1f, 2f);
             }
-            if ((Input.GetKeyDown(KeyCode.R) || !sightComp.CanSeePlayer()) && stateIndex == 1 && !hasBeenLost)
+            if ((Input.GetKeyDown(KeyCode.R) || !sightComp.CanSeeTarget()) && stateIndex == 1 && !hasBeenLost)
             {
-                CancelInvoke("PlaySound");
+                CancelInvoke(nameof(PlaySound));
                 sm.ChangeState(lostState);
                 stateIndex = 2;
-                Invoke("HasBeenLost", 3f);
+                Invoke(nameof(HasBeenLost), 3f);
                 Debug.Log("Entering Lost State");
             }
         }
@@ -69,12 +71,11 @@ public class Deaf : MonoBehaviour
 
     private void PlaySound()
     {
-        if (playSound != null)
+        if (playSound != null && stateIndex == 1 && sightComp != null && sightComp.CanSeeTarget())
         {
             playSound.PlaySound(transform.position, 6.4f); // Medium
             Debug.Log("Playing Sound");
         }
-            
     }
 
     private void OnDrawGizmos()
@@ -83,5 +84,4 @@ public class Deaf : MonoBehaviour
 
         Gizmos.DrawWireSphere(transform.position, 6.4f);
     }
-
 }
